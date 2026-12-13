@@ -96,7 +96,7 @@
  * Lights use expressive-slider-card when it is installed, plain tiles until it loads.
  */
 
-const VERSION = "0.7.0";
+const VERSION = "0.7.1";
 const EVENTS_SHOWN = 1;
 const CAL_DAYS = 7;
 const CAL_REFRESH = 15 * 60000;
@@ -234,7 +234,7 @@ const ALL_STYLES = { ...SLIDER_STYLES, card: { background: "transparent", "borde
   "padding-bottom": "16px !important", "margin-bottom": "8px", "border-radius": "0 !important" } };
 
 const CSS_TEXT = `
-  :host { display: block; height: 100vh; --amber: rgb(201, 126, 11); --amber-disc: rgb(181, 114, 10); --alert: rgb(255, 60, 10);
+  :host { display: block; height: 100vh; --amber: rgb(214, 140, 70); --amber-disc: color-mix(in srgb, rgb(214, 140, 70) 80%, #000); --alert: rgb(255, 60, 10);
           --tile: var(--gray000, #3a3b3d); --well: var(--gray100, #353637); --line: var(--gray200, #404142);
           --sub: var(--gray500, #939496); --soft: var(--gray600, #c8c9cb); --ground: var(--popupBG, #28282a);
           --tab-green: rgb(90, 125, 77); --rain: #4ea8ee; --temp: #f0a04b; --wind: #7fb0c6;
