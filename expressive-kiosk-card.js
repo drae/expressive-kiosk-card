@@ -96,7 +96,7 @@
  * Lights use expressive-slider-card when it is installed, plain tiles until it loads.
  */
 
-const VERSION = "0.7.2";
+const VERSION = "0.7.3";
 const EVENTS_SHOWN = 1;
 const CAL_DAYS = 7;
 const CAL_REFRESH = 15 * 60000;
@@ -237,7 +237,7 @@ const CSS_TEXT = `
   :host { display: block; height: 100vh; --on: var(--expressive-on, rgb(214, 140, 70)); --on-disc: color-mix(in srgb, var(--on) 80%, #000); --alert: rgb(255, 60, 10);
           --tile: var(--gray000, #3a3b3d); --well: var(--gray100, #353637); --line: var(--gray200, #404142);
           --sub: var(--gray500, #939496); --soft: var(--gray600, #c8c9cb); --ground: var(--popupBG, #28282a);
-          --tab-green: rgb(90, 125, 77); --rain: #4ea8ee; --temp: #f0a04b; --wind: #7fb0c6;
+          --sec: color-mix(in srgb, #fff 70%, transparent); --rain: #4ea8ee; --temp: #f0a04b; --wind: #7fb0c6;
           /* type scale: weights 400 and 600, 500 only for the clock and the thermostat numeral */
           --fs-axis: 14px; --fs-text: 16px; --fs-value: 20px; --fs-title: 24px; --fs-big: 32px; --fs-display: 72px; --fs-clock: 144px; }
   ha-card { height: 100%; position: relative; overflow: hidden; border: 0; border-radius: 0; background: var(--ground); display: flex;
@@ -274,10 +274,10 @@ const CSS_TEXT = `
   .ts { position: absolute; inset: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   .ts-h { height: 64px; display: flex; align-items: center; gap: 16px; flex: none; }
   .ts-h .t { font-size: var(--fs-title); font-weight: 600; line-height: 1.2; }
-  .ts-h .s { font-size: var(--fs-text); color: var(--sub); }
+  .ts-h .s { font-size: var(--fs-text); color: var(--sec); }
   .tabs { display: flex; gap: 4px; background: var(--well); border-radius: 32px; padding: 4px; }
-  .tab { height: 56px; border-radius: 28px; border: 0; background: none; padding: 0 20px; font-size: var(--fs-text); font-weight: 600; color: var(--sub); cursor: pointer; }
-  .tab.sel { background: var(--tab-green); color: #fff; }
+  .tab { height: 56px; border-radius: 28px; border: 0; background: none; padding: 0 20px; font-size: var(--fs-text); font-weight: 600; color: var(--sec); cursor: pointer; }
+  .tab.sel { background: var(--on); color: #fff; }
   .empty { font-size: var(--fs-text); color: var(--sub); margin: auto; }
 
   /* Home */
@@ -311,7 +311,7 @@ const CSS_TEXT = `
   .nxc .nd span { font-size: var(--fs-axis); color: var(--sub); text-transform: uppercase; letter-spacing: .06em; }
   .nxc .nm { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .nxc .nt { font-size: var(--fs-value); font-weight: 600; }
-  .nxc .ns { font-size: var(--fs-text); color: var(--sub); display: flex; align-items: center; gap: 6px; }
+  .nxc .ns { font-size: var(--fs-text); color: var(--sec); display: flex; align-items: center; gap: 6px; }
   .nxc .dot { width: 10px; height: 10px; }
   .dot { width: 12px; height: 12px; border-radius: 100%; display: inline-block; flex: none; }
   .apill { position: absolute; top: 16px; right: 16px; height: 48px; border-radius: 24px; border: 0; background: var(--alert); padding: 0 18px 0 12px;
@@ -336,7 +336,7 @@ const CSS_TEXT = `
   .gitems + .grp { margin-top: 16px; }
   .grp .gn { font-size: var(--fs-text); font-weight: 600; }
   .grp .gl-line { flex: 1; height: 2px; border-radius: 1px; background: var(--line); margin: 0 8px; }
-  .grp .gc { font-size: var(--fs-text); color: var(--sub); }
+  .grp .gc { font-size: var(--fs-text); color: var(--sec); }
   .gitems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: none; }
   .gitems.sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
   .gitems .wide { grid-column: 1 / -1; }
@@ -349,7 +349,7 @@ const CSS_TEXT = `
   .tl.alert .disc { background: rgba(0,0,0,.2); }
   .tl .disc svg { width: 28px; height: 28px; }
   .tl .txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
-  .tl .nm { font-size: var(--fs-text); font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl .nm { font-size: var(--fs-text); font-weight: 400; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tl .st { font-size: var(--fs-text); color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tl.lock { cursor: default; }
   .tl.lock .disc::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; border-radius: 100%;
@@ -374,7 +374,7 @@ const CSS_TEXT = `
           justify-content: space-between; padding: 0 16px; cursor: pointer; }
   .mopt > span { display: flex; flex-direction: column; gap: 2px; }
   .mopt b { font-size: var(--fs-text); font-weight: 600; }
-  .mopt span span { font-size: var(--fs-text); color: var(--sub); }
+  .mopt span span { font-size: var(--fs-text); color: var(--sec); }
   .mopt.sel { background: var(--well); }
 
   /* Weather */
@@ -418,10 +418,10 @@ const CSS_TEXT = `
   .etab { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; flex: none; align-items: center; }
   .etab > div { padding: 6px 0; min-width: 0; border-bottom: 2px solid var(--line); }
   .etab > div.last { border-bottom: 0; }
-  .etab .hd { font-size: var(--fs-text); color: var(--sub); padding-top: 0; }
+  .etab .hd { font-size: var(--fs-text); color: var(--sec); padding-top: 0; }
   .etab .rl { font-size: var(--fs-text); font-weight: 600; }
   .etab .c { font-size: var(--fs-value); font-weight: 600; line-height: 24px; }
-  .everd { font-size: var(--fs-text); color: var(--sub); flex: none; }
+  .everd { font-size: var(--fs-text); color: var(--sec); flex: none; }
   .echart { display: block; width: 100%; height: 88px; flex: none; }
 
   .agrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-content: start; overflow-y: auto; }
