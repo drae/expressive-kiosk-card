@@ -2,7 +2,7 @@
 
 A small-screen kiosk for Home Assistant in the style of [expressive-slider-card](https://github.com/drae/expressive-slider-card), [expressive-climate-card](https://github.com/drae/expressive-climate-card) and [expressive-schedule-card](https://github.com/drae/expressive-schedule-card). It was built for an Echo Show 5 running Kiosk Satellite, whose WebView is 788 × 394 CSS px. The card is meant to be read from across a room and spoken to more than touched.
 
-A side rail on every screen goes to Home, Lights, Heating, Weather, Camera and Energy. Lights shows a count of lights on; Heating turns amber while the boiler is heating.
+A side rail on every screen goes to Home, Lights, Heating, Weather, Camera and Energy. Lights shows a count of lights on; Heating turns amber while the boiler is heating (`--expressive-heat` in the theme overrides it).
 
 - **Home:** the clock with the date under it. Below, three panels take turns with a slow crossfade: the sun path; the next seven hours of weather (hour, icon, temperature and rain chance); and the next thing on your calendars, with "Bin out tonight" the day before a collection. Tap to move on. On Home the rail sits on the sky, which runs the full width of the screen, and dims after a few seconds untouched; any touch brings it back. The sun path is the sun's true path through the day, drawn to one scale all year and centred on solar noon, with sunrise and sunset times, a dotted night path below the horizon, and the sun hidden while it is below the horizon. Behind the clock the sky takes the colour of a clear sky for the sun's height, climbing from the horizon through twilight to daylight blue and mirrored below the horizon. At dusk the real bright stars come out at their real positions, brightest first, and the moon shows where it really is with its phase. While music plays, a now-playing tile takes the panels' place. When an alert is active, a red pill in the corner names it and opens Alerts.
 - **Lights** and **Sockets:** one screen with two tabs. Everything labelled, grouped by area. Lights are [expressive-slider-card](https://github.com/drae/expressive-slider-card) sliders, two across, and each room with a group light and two or more lights starts with an All lights slider that switches the room. Until the slider card has loaded, lights are plain tiles. Sockets are tiles; tap to toggle. **All off** is in the header and never touches locked entities.
@@ -149,3 +149,7 @@ Use panel views, one card each, and hide the HA header (for example with [kiosk-
 ## Licence
 
 BSD 3-Clause.
+
+## Theme colour
+
+The "on" colour is `--expressive-on` (default rgb(214, 140, 70)); set `expressive-on` in the theme to change it.

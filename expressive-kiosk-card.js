@@ -96,7 +96,7 @@
  * Lights use expressive-slider-card when it is installed, plain tiles until it loads.
  */
 
-const VERSION = "0.7.1";
+const VERSION = "0.7.2";
 const EVENTS_SHOWN = 1;
 const CAL_DAYS = 7;
 const CAL_REFRESH = 15 * 60000;
@@ -234,7 +234,7 @@ const ALL_STYLES = { ...SLIDER_STYLES, card: { background: "transparent", "borde
   "padding-bottom": "16px !important", "margin-bottom": "8px", "border-radius": "0 !important" } };
 
 const CSS_TEXT = `
-  :host { display: block; height: 100vh; --amber: rgb(214, 140, 70); --amber-disc: color-mix(in srgb, rgb(214, 140, 70) 80%, #000); --alert: rgb(255, 60, 10);
+  :host { display: block; height: 100vh; --on: var(--expressive-on, rgb(214, 140, 70)); --on-disc: color-mix(in srgb, var(--on) 80%, #000); --alert: rgb(255, 60, 10);
           --tile: var(--gray000, #3a3b3d); --well: var(--gray100, #353637); --line: var(--gray200, #404142);
           --sub: var(--gray500, #939496); --soft: var(--gray600, #c8c9cb); --ground: var(--popupBG, #28282a);
           --tab-green: rgb(90, 125, 77); --rain: #4ea8ee; --temp: #f0a04b; --wind: #7fb0c6;
@@ -252,23 +252,23 @@ const CSS_TEXT = `
   .rb { position: relative; width: 56px; height: 56px; border-radius: 18px; border: 0; background: none; display: grid; place-items: center;
         cursor: pointer; color: var(--sub); padding: 0; }
   .rb.sel { background: var(--tile); color: #fff; }
-  .rb.heat { color: var(--amber); }
+  .rb.heat { color: var(--expressive-heat, rgb(214, 140, 70)); }
   .rb svg { width: 28px; height: 28px; }
-  .rb .bd { position: absolute; top: 2px; right: 2px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--amber); color: #fff;
+  .rb .bd { position: absolute; top: 2px; right: 2px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--on); color: #fff;
             font-size: var(--fs-axis); font-weight: 600; display: grid; place-items: center; padding: 0 5px; }
   .main { position: relative; flex: 1; min-width: 0; }
   /* Home: the rail sits on the sky, which runs the full width behind it */
   .rail.sky { position: absolute; left: 0; top: 0; bottom: 0; z-index: 3; background: transparent; transition: opacity 1.2s ease; }
   .rail.sky .rb { color: rgba(255, 255, 255, .5); }
   .rail.sky .rb.sel { background: rgba(255, 255, 255, .08); color: #fff; }
-  .rail.sky .rb.heat { color: var(--amber); }
+  .rail.sky .rb.heat { color: var(--expressive-heat, rgb(214, 140, 70)); }
   .rail.idle { opacity: .3; }
   /* Home is centred on the whole screen, the rail floating over its left edge */
   .main.home .sunpath, .main.home .night { left: calc(50% - ${SUN_W / 2}px); width: ${SUN_W}px; }
 
   .btn64 { height: 64px; border-radius: 32px; border: 0; padding: 0 24px; background: var(--tile); font-size: var(--fs-text); font-weight: 600;
            display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; flex: none; }
-  .btn64.amber { background: var(--amber); }
+  .btn64.amber { background: var(--on); }
   .btn64[disabled] { opacity: .45; cursor: default; }
   .btn64 svg { width: 26px; height: 26px; }
   .ts { position: absolute; inset: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -320,7 +320,7 @@ const CSS_TEXT = `
         width: min(440px, calc(100% - 64px)); padding: 8px 24px 8px 8px; border-radius: 24px; border: 0; background: var(--well); text-align: left; cursor: pointer; }
   .np .thumb { width: 80px; height: 80px; border-radius: 16px; flex: none; background: var(--tile) center / cover no-repeat; }
   .np .npt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .np .npk { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-axis); color: var(--amber); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .np .npk { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-axis); color: var(--on); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
   .np .npn { font-size: var(--fs-value); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .np .npa { font-size: var(--fs-text); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .eq { display: inline-flex; align-items: flex-end; gap: 2px; width: 16px; height: 16px; flex: none; }
@@ -342,10 +342,10 @@ const CSS_TEXT = `
   .gitems .wide { grid-column: 1 / -1; }
   .tl { background: var(--tile); border-radius: 24px; border: 0; text-align: left; padding: 12px 16px 12px 12px; display: flex;
         align-items: center; gap: 12px; cursor: pointer; min-width: 0; height: 72px; }
-  .tl.on { background: var(--amber); }
+  .tl.on { background: var(--on); }
   .tl.alert { background: var(--alert); cursor: default; height: auto; min-height: 96px; }
   .tl .disc { position: relative; width: 48px; height: 48px; border-radius: 100%; background: rgba(250,251,252,.05); display: grid; place-items: center; flex: none; }
-  .tl.on .disc { background: var(--amber-disc); }
+  .tl.on .disc { background: var(--on-disc); }
   .tl.alert .disc { background: rgba(0,0,0,.2); }
   .tl .disc svg { width: 28px; height: 28px; }
   .tl .txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
@@ -353,7 +353,7 @@ const CSS_TEXT = `
   .tl .st { font-size: var(--fs-text); color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tl.lock { cursor: default; }
   .tl.lock .disc::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; border-radius: 100%;
-                          background: #fff; box-shadow: 0 0 0 3px var(--amber); }
+                          background: #fff; box-shadow: 0 0 0 3px var(--on); }
 
   /* Heating */
   .thermo-row { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 24px; }
