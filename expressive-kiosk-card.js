@@ -22,7 +22,7 @@
  *     dim_rail: 8                # seconds untouched before the rail dims on Home (0 keeps it bright)
  *   climate: climate.thermostat
  *   climate_name: Hallway thermostat
- *   boost:                       # hive.boost_heating_on when it exists, else the boost preset
+ *   boost:                       # hive.boost_heating_on for a Hive thermostat, else the boost preset
  *     minutes: 60
  *     temperature: 21
  *   light_label: light           # lights and sockets are the labelled entities, grouped by area
@@ -96,7 +96,7 @@
  * Lights use expressive-slider-card when it is installed, plain tiles until it loads.
  */
 
-const VERSION = "0.7.3";
+const VERSION = "0.7.4";
 const EVENTS_SHOWN = 1;
 const CAL_DAYS = 7;
 const CAL_REFRESH = 15 * 60000;
@@ -686,16 +686,22 @@ class ExpressiveKioskCard extends HTMLElement {
     return s.attributes.preset_mode === "boost" ? "boost" : s.state;
   }
 
+  // Hive's services, unless the thermostat belongs to another integration.
+  _hive() {
+    const platform = this._hass.entities?.[this._config.climate]?.platform;
+    return !platform || platform === "hive" ? this._hass.services?.hive : null;
+  }
+
   _modes() {
     const s = this._st(this._config.climate);
     const modes = [...(s?.attributes.hvac_modes ?? [])];
-    if (this._hass.services?.hive?.boost_heating_on || s?.attributes.preset_modes?.includes("boost")) modes.splice(Math.max(modes.indexOf("off"), 0), 0, "boost");
+    if (this._hive()?.boost_heating_on || s?.attributes.preset_modes?.includes("boost")) modes.splice(Math.max(modes.indexOf("off"), 0), 0, "boost");
     return modes;
   }
 
   _setMode(mode) {
     const id = this._config.climate;
-    const hive = this._hass.services?.hive;
+    const hive = this._hive();
     const boosting = this._climateMode() === "boost";
     if (mode === "boost") {
       const b = this._config.boost;

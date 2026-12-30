@@ -122,7 +122,7 @@ Give every view the same options and change only `view`.
 | `lights_count` / `sockets_count` | | Count sensors for the rail badge and headers; counted from the labels when left out |
 | `alerts` | | `entity`, `name` and optional `ok`. An alert is active when the entity is `on`, or when `ok` is given and the state isn't `ok`. A group lists its members that are on |
 | `climate` / `climate_name` | | The thermostat and the name under the Heating title |
-| `boost` | `minutes: 60`, `temperature: 21` | Boost uses `hive.boost_heating_on` when it exists, otherwise the climate's `boost` preset |
+| `boost` | `minutes: 60`, `temperature: 21` | A Hive thermostat boosts with `hive.boost_heating_on`. Any other uses its own `boost` preset, which sets the length and temperature |
 | `sun.rising` / `sun.setting` | | Sensors with `yesterday`, `today` and `tomorrow` attributes. They draw the sun path and pick day or night weather icons |
 | `sun.latitude` | Home Assistant's | Latitude for the sun's height |
 | `sun.longitude` | Home Assistant's | Longitude for the stars and moon |

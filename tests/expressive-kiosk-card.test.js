@@ -212,6 +212,25 @@ const text = (el) => el?.textContent.replace(/\s+/g, " ").trim();
   ok(calls[0][1] === "boost_heating_on" && calls[0][2].time_period === "01:00:00" && !$(c, ".menu"), "boost uses hive for an hour; menu closes");
   c.remove();
 
+  // Hive still loaded, by the integration the thermostat belongs to
+  const run = (platform, preset_mode, mode) => {
+    const h = hass();
+    const t = states["climate.thermostat"];
+    h.entities["climate.thermostat"] = { ...ent("climate.thermostat", "hallway"), platform };
+    h.states = { ...states, "climate.thermostat": { ...t, attributes: { ...t.attributes, preset_mode } } };
+    const k = make("heating");
+    k.hass = h;
+    calls = [];
+    click($(k, '[data-act="menu"]'));
+    click($(k, `[data-mode="${mode}"]`));
+    k.remove();
+    return calls.map((x) => `${x[0]}.${x[1]}:${x[2].preset_mode ?? x[2].hvac_mode ?? ""}`).join(" ");
+  };
+  ok(run("hive", "none", "boost") === "hive.boost_heating_on:", "on Hive: Hive's boost");
+  ok(run("hive", "boost", "auto") === "hive.boost_heating_off: climate.set_hvac_mode:auto", "on Hive: Hive's stop, then the mode");
+  ok(run("mqtt", "none", "boost") === "climate.set_preset_mode:boost", "moved to MQTT with Hive still loaded: the boost preset");
+  ok(run("mqtt", "boost", "auto") === "climate.set_preset_mode:none climate.set_hvac_mode:auto", "and never Hive's stop");
+
   // Weather
   c = make("weather");
   ok($(c, ".tab.sel").textContent === "24 hours" && $$(c, ".chart image").length === 8, "24 hours: 8 hours a page");
