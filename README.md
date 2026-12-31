@@ -6,7 +6,7 @@ A side rail on every screen goes to Home, Lights, Heating, Weather, Camera and E
 
 - **Home:** the clock with the date under it. Below, three panels take turns with a slow crossfade: the sun path; the next seven hours of weather (hour, icon, temperature and rain chance); and the next thing on your calendars, with "Bin out tonight" the day before a collection. Tap to move on. On Home the rail sits on the sky, which runs the full width of the screen, and dims after a few seconds untouched; any touch brings it back. The sun path is the sun's true path through the day, drawn to one scale all year and centred on solar noon, with sunrise and sunset times, a dotted night path below the horizon, and the sun hidden while it is below the horizon. Behind the clock the sky takes the colour of a clear sky for the sun's height, climbing from the horizon through twilight to daylight blue and mirrored below the horizon. At dusk the real bright stars come out at their real positions, brightest first, and the moon shows where it really is with its phase. While music plays, a now-playing tile takes the panels' place. When an alert is active, a red pill in the corner names it and opens Alerts.
 - **Lights** and **Sockets:** one screen with two tabs. Everything labelled, grouped by area. Lights are [expressive-slider-card](https://github.com/drae/expressive-slider-card) sliders, two across, and each room with a group light and two or more lights starts with an All lights slider that switches the room. Until the slider card has loaded, lights are plain tiles. Sockets are tiles; tap to toggle. **All off** is in the header and never touches locked entities.
-- **Heating:** − and + either side of a thermostat tile coloured by the target, using the same scale as the schedule card. The mode button opens the climate's modes, plus boost.
+- **Heating:** − and + either side of a thermostat tile coloured by the target, using the same scale as the schedule card. The mode button opens the climate's modes, plus boost. With `schedule` set there's also a **Schedule** tab, which edits the week one day at a time in [expressive-schedule-card](https://github.com/drae/expressive-schedule-card). A dot on the tab means unsaved changes; they wait there while you look at other screens, but reloading the page loses them.
 - **Weather:** 24 hours, eight to a page (swipe or tap the dots), with icon, temperature curve, rain chance and amount, and wind and gust; or 5 days as rows with a high-to-low bar, rain and wind.
 - **Camera:** a snapshot every few seconds, never a stream unless you tap Live, and the stream stops when you leave the screen. Chips show the latest picture of each object (for example Frigate's person, car and cat images) and when it was taken.
 - **Energy:** electricity, gas and total for today, yesterday and the last 7 days, in £ or kWh. Underneath, yesterday's electricity by hour, coloured by tariff band, with the share used in the peak band.
@@ -18,7 +18,7 @@ It is a single plain JavaScript file with no dependencies.
 
 ## Install
 
-Add `https://github.com/drae/expressive-kiosk-card` to HACS as a custom repository of type **Dashboard** and download it. HACS registers the resource. Install expressive-slider-card too for the light sliders.
+Add `https://github.com/drae/expressive-kiosk-card` to HACS as a custom repository of type **Dashboard** and download it. HACS registers the resource. Install expressive-slider-card too for the light sliders, and expressive-schedule-card 0.4.0 or later for the Schedule tab.
 
 ## Example
 
@@ -38,6 +38,9 @@ home:
   cycle: 20
 climate: climate.thermostat
 climate_name: Hallway thermostat
+schedule:
+  entity: sensor.heating_receiver_schedule
+  script: script.heating_receiver_schedule
 lights_count: sensor.count_lights_on
 sockets_count: sensor.count_sockets_on
 areas:
@@ -122,6 +125,7 @@ Give every view the same options and change only `view`.
 | `lights_count` / `sockets_count` | | Count sensors for the rail badge and headers; counted from the labels when left out |
 | `alerts` | | `entity`, `name` and optional `ok`. An alert is active when the entity is `on`, or when `ok` is given and the state isn't `ok`. A group lists its members that are on |
 | `climate` / `climate_name` | | The thermostat and the name under the Heating title |
+| `schedule` | | Adds the Schedule tab to Heating. Takes expressive-schedule-card's options, such as `entity`, `script` and `settings` |
 | `boost` | `minutes: 60`, `temperature: 21` | A Hive thermostat boosts with `hive.boost_heating_on`. Any other uses its own `boost` preset, which sets the length and temperature |
 | `sun.rising` / `sun.setting` | | Sensors with `yesterday`, `today` and `tomorrow` attributes. They draw the sun path and pick day or night weather icons |
 | `sun.latitude` | Home Assistant's | Latitude for the sun's height |

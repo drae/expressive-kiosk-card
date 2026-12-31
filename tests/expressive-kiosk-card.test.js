@@ -212,6 +212,51 @@ const text = (el) => el?.textContent.replace(/\s+/g, " ").trim();
   ok(calls[0][1] === "boost_heating_on" && calls[0][2].time_period === "01:00:00" && !$(c, ".menu"), "boost uses hive for an hour; menu closes");
   c.remove();
 
+  // Heating with a schedule
+  c = make("heating");
+  ok(!$(c, ".tabs"), "no tabs without schedule");
+  c.remove();
+  const schedule = { entity: "sensor.sched", script: "script.sched" };
+  c = make("heating", { schedule });
+  ok($$(c, ".tab").map((t) => t.textContent).join() === "Now,Schedule" && $(c, ".tstat"), "Now and Schedule tabs, on Now first");
+  click($(c, '[data-tab="schedule"]'));
+  ok(text($(c, ".empty")).includes("0.4.0") && $(c, '[data-act="ssave"]').disabled, "without the schedule card it says what's needed");
+  let draft = false, gone = 0;
+  const did = [];
+  w.customElements.define("expressive-schedule-card", class extends w.HTMLElement {
+    static hasDraft(id) { return id === "sensor.sched" && draft; }
+    setConfig(cfg) { this.cfg = cfg; this.status = { text: "", dirty: false, saving: false, canSave: false }; }
+    set hass(h) { this.h = h; }
+    save() { did.push("save"); }
+    reset() { did.push("reset"); }
+    disconnectedCallback() { gone++; }
+  });
+  await later(10);
+  const sc = $(c, ".sslot expressive-schedule-card");
+  ok(sc?.cfg.layout === "day" && sc.cfg.actions === false && sc.cfg.script === "script.sched", "the schedule card loads into the tab, in its day layout");
+  states["climate.thermostat"] = { ...states["climate.thermostat"], last_updated: "t9" };
+  states["sensor.count_lights_on"] = { ...st("7"), last_updated: "t9" };
+  c.hass = hass();
+  ok($(c, ".sslot expressive-schedule-card") === sc && gone === 0 && text($(c, ".rail .bd")) === "7" && sc.h.states["sensor.count_lights_on"].state === "7", "updates reach the rail and the schedule without taking the card out of the page");
+  draft = true;
+  sc.status = { text: "Unsaved changes", dirty: true, saving: false, canSave: true };
+  sc.dispatchEvent(new w.CustomEvent("schedule-status"));
+  ok(text($(c, ".ts-h .s")) === "Unsaved changes" && $(c, ".tab.unsaved") && !$(c, '[data-act="ssave"]').disabled && gone === 0, "unsaved changes show in the header and on the tab");
+  click($(c, '[data-act="ssave"]'));
+  click($(c, '[data-act="sreset"]'));
+  ok(did.join() === "save,reset", "Save and Reset drive the schedule card");
+  click($(c, '[data-tab="now"]'));
+  ok($(c, ".tstat") && $(c, ".tab.unsaved"), "Now keeps the dot");
+  draft = false;
+  sc.dispatchEvent(new w.CustomEvent("schedule-status"));
+  ok($(c, ".tstat") && !$(c, ".unsaved"), "a save that finishes while on Now clears it");
+  click($(c, '[data-tab="schedule"]'));
+  ok($(c, ".sslot expressive-schedule-card") === sc, "the same card comes back");
+  c.remove();
+  w.document.body.appendChild(c);
+  ok($(c, ".tstat") && !$(c, ".sslot"), "coming back to Heating starts on Now");
+  c.remove();
+
   // Hive still loaded, by the integration the thermostat belongs to
   const run = (platform, preset_mode, mode) => {
     const h = hass();

@@ -25,6 +25,9 @@
  *   boost:                       # hive.boost_heating_on for a Hive thermostat, else the boost preset
  *     minutes: 60
  *     temperature: 21
+ *   schedule:                    # optional; adds a Schedule tab to Heating. Takes expressive-schedule-card's options (0.4.0 or later)
+ *     entity: sensor.heating_receiver_schedule
+ *     script: script.heating_receiver_schedule
  *   light_label: light           # lights and sockets are the labelled entities, grouped by area
  *   socket_label: socket
  *   areas:                       # optional order; other areas follow by name
@@ -96,7 +99,7 @@
  * Lights use expressive-slider-card when it is installed, plain tiles until it loads.
  */
 
-const VERSION = "0.7.4";
+const VERSION = "0.8.0";
 const EVENTS_SHOWN = 1;
 const CAL_DAYS = 7;
 const CAL_REFRESH = 15 * 60000;
@@ -278,6 +281,8 @@ const CSS_TEXT = `
   .tabs { display: flex; gap: 4px; background: var(--well); border-radius: 32px; padding: 4px; }
   .tab { height: 56px; border-radius: 28px; border: 0; background: none; padding: 0 20px; font-size: var(--fs-text); font-weight: 600; color: var(--sec); cursor: pointer; }
   .tab.sel { background: var(--on); color: #fff; }
+  .tab.unsaved { position: relative; }
+  .tab.unsaved::after { content: ""; position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 100%; background: rgb(228, 174, 126); }
   .empty { font-size: var(--fs-text); color: var(--sub); margin: auto; }
 
   /* Home */
@@ -377,6 +382,14 @@ const CSS_TEXT = `
   .mopt span span { font-size: var(--fs-text); color: var(--sec); }
   .mopt.sel { background: var(--well); }
 
+  /* Schedule tab: the status takes two smaller lines when it's long */
+  .ts-h.sched { gap: 8px; }
+  .ts-h.sched .t { white-space: nowrap; }
+  .ts-h.sched > div:first-child { min-width: 0; }
+  .ts-h.sched > .tabs { flex: none; }
+  .ts-h.sched .s.long { font-size: var(--fs-axis); line-height: 17px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .sslot { flex: 1; min-height: 0; }
+
   /* Weather */
   .wx { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; }
   .wx .chart { display: block; width: 100%; height: auto; flex: 1; min-height: 0; }
@@ -460,6 +473,11 @@ class ExpressiveKioskCard extends HTMLElement {
     this._live = false;
     this._seen = null;
     this._sliders = new Map();
+    this._schedule = null;
+    this._htab = "now";
+    if (view === "heating" && config.schedule && !customElements.get("expressive-schedule-card")) {
+      customElements.whenDefined("expressive-schedule-card").then(() => this._render());
+    }
     if (view === "lights" && !customElements.get("expressive-slider-card")) {
       customElements.whenDefined("expressive-slider-card").then(() => { this._sig = null; this._render(); });
     }
@@ -471,6 +489,7 @@ class ExpressiveKioskCard extends HTMLElement {
     this._hass = hass;
     if (first) this._load();
     for (const el of this._sliders.values()) el.hass = hass;
+    if (this._schedule) this._schedule.hass = hass;
     const sig = this._signature();
     if (sig !== this._sig) {
       this._sig = sig;
@@ -500,6 +519,7 @@ class ExpressiveKioskCard extends HTMLElement {
     (this._timers ?? []).forEach(clearInterval);
     this._timers = [];
     this._live = false;
+    if (this._htab === "schedule") { this._htab = "now"; this._render(); }
     const img = this.shadowRoot?.querySelector(".snap img");
     if (img) img.removeAttribute("src"); // ends a live MJPEG stream
   }
@@ -736,6 +756,9 @@ class ExpressiveKioskCard extends HTMLElement {
     else if (d.act === "np") this._call("switch", "turn_on", { entity_id: this._config.media.now_playing });
     else if (d.act === "cycle") this._advance();
     else if (d.act === "wtab") { this._wtab = d.tab; this._page = 0; redraw = true; }
+    else if (d.act === "htab") { this._htab = d.tab; redraw = true; }
+    else if (d.act === "ssave") this._schedule.save();
+    else if (d.act === "sreset") this._schedule.reset();
     else if (d.act === "page") { this._page = Number(d.page); redraw = true; }
     else if (d.act === "unit") { this._unit = d.unit; redraw = true; }
     else if (d.act === "live") { this._live = !this._live; this._seen = null; redraw = true; }
@@ -860,6 +883,12 @@ class ExpressiveKioskCard extends HTMLElement {
   _render() {
     if (!this._card || !this._hass) return;
     const v = this._config.view;
+    // With the schedule open only what's around it changes: taking it out of the page would end a drag
+    if (this._htab === "schedule" && this._schedule?.isConnected) {
+      this.shadowRoot.querySelector(".rail").outerHTML = this._rail();
+      this._scheduleHead();
+      return;
+    }
     const list = this.shadowRoot.querySelector(".glist");
     const top = list?.scrollTop ?? 0;
     const pic = v === "camera" ? this.shadowRoot.querySelector(".snap img") : null;
@@ -868,6 +897,7 @@ class ExpressiveKioskCard extends HTMLElement {
       weather: () => this._weather(), camera: () => this._camera(), energy: () => this._energy(), alerts: () => this._alertsView() }[v]();
     this._card.innerHTML = `${this._rail()}<div class="main${v === "home" ? " home" : ""}">${body}</div>`;
     if (v === "lights") this._mountSliders();
+    if (this._htab === "schedule") this._mountSchedule();
     if (pic && this._picMode === picMode) this.shadowRoot.querySelector(".snap img")?.replaceWith(pic);
     this._picMode = picMode;
     const list2 = this.shadowRoot.querySelector(".glist");
@@ -1114,7 +1144,46 @@ class ExpressiveKioskCard extends HTMLElement {
     return `rgb(${STOPS.at(-1)[1]})`;
   }
 
+  _heatTabs() {
+    const s = this._config.schedule;
+    if (!s) return "";
+    const unsaved = customElements.get("expressive-schedule-card")?.hasDraft?.(s.entity);
+    return `<div class="tabs">${[["now", "Now"], ["schedule", "Schedule"]].map(([k, n]) =>
+      `<button type="button" class="tab${k === this._htab ? " sel" : ""}${k === "schedule" && unsaved ? " unsaved" : ""}" data-act="htab" data-tab="${k}"${k === "schedule" && unsaved ? ' aria-label="Schedule, unsaved changes"' : ""}>${n}</button>`).join("")}</div>`;
+  }
+
+  _scheduleHeader() {
+    const s = this._schedule?.status ?? { text: "" };
+    const text = s.text || "Schedule";
+    return `<div class="ts-h sched"><div><div class="t">Heating</div><div class="s n${text.length > 24 ? " long" : ""}">${esc(text)}</div></div><span class="grow"></span>${this._heatTabs()}
+      <button type="button" class="btn64" data-act="sreset" ${s.dirty && !s.saving ? "" : "disabled"}>Reset</button>
+      <button type="button" class="btn64${s.canSave ? " amber" : ""}" data-act="ssave" ${s.canSave ? "" : "disabled"}>Save</button></div>`;
+  }
+
+  _scheduleHead() {
+    if (this._htab === "schedule" && this._schedule?.isConnected) this.shadowRoot.querySelector(".ts-h").outerHTML = this._scheduleHeader();
+  }
+
+  // The schedule card is made when its tab is first opened, then kept
+  _mountSchedule() {
+    const slot = this.shadowRoot.querySelector(".sslot");
+    const Card = customElements.get("expressive-schedule-card");
+    if (!Card?.hasDraft) {
+      slot.innerHTML = `<div class="empty">The schedule needs expressive-schedule-card 0.4.0 or later</div>`;
+      return;
+    }
+    if (!this._schedule) {
+      this._schedule = document.createElement("expressive-schedule-card");
+      this._schedule.setConfig({ ...this._config.schedule, layout: "day", actions: false });
+      this._schedule.addEventListener("schedule-status", () => (this._schedule.isConnected ? this._scheduleHead() : this._render()));
+      this._schedule.hass = this._hass;
+    }
+    slot.appendChild(this._schedule);
+    this._scheduleHead();
+  }
+
   _heating() {
+    if (this._htab === "schedule") return `<div class="ts">${this._scheduleHeader()}<div class="sslot"></div></div>`;
     const c = this._config;
     const s = this._st(c.climate);
     if (!s) return `<div class="ts">${this._header("Heating", "")}<div class="empty">${esc(c.climate ?? "No climate entity")} not found</div></div>`;
@@ -1131,7 +1200,7 @@ class ExpressiveKioskCard extends HTMLElement {
       return `<button type="button" class="mopt${m === mode ? " sel" : ""}" role="menuitemradio" aria-checked="${m === mode}" data-mode="${m}"><span><b>${n}</b><span>${desc}</span></span>${m === mode ? IC.check : ""}</button>`;
     }).join("")}</div>` : "";
     return `<div class="ts">${this._header("Heating", c.climate_name ?? a.friendly_name,
-      `<button type="button" class="btn64${off ? "" : " amber"}" data-act="menu" aria-haspopup="menu" aria-expanded="${this._menu}">${IC.mode}${esc(label)}${IC.chev}</button>`)}
+      `${this._heatTabs()}<button type="button" class="btn64${off ? "" : " amber"}" data-act="menu" aria-haspopup="menu" aria-expanded="${this._menu}">${IC.mode}${esc(label)}${IC.chev}</button>`)}
       <div class="thermo-row">
         <button type="button" class="tdisc" data-t="-0.5" aria-label="Lower target" ${off ? "disabled" : ""}>${IC.minus}</button>
         <div class="tstat" style="background:${off || !Number.isFinite(target) ? "var(--tile)" : this._col(target)}">
